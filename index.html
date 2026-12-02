@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Қазақ Транслит - Cyrillic ↔ Latin Ñ</title>
+<style>
+  :root{
+    --bg:#eaf6ff; --card:#fff; --text:#111; --muted:#555; --border:#00a2e8;
+    --key-bg:#f4fbff; --key-border:#d6e8f5; --lat:#0070b0; --input-bg:transparent;
+  }
+  /* DARK MODE */
+  html.dark{
+    --bg:#0f1720; --card:#1a2432; --text:#eef2f7; --muted:#9aa8b8; --border:#2b9fd8;
+    --key-bg:#223044; --key-border:#33465e; --lat:#5ec2ff; --input-bg:#15202e;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  body{margin:0;background:var(--bg);color:var(--text);padding:8px}
+  .wrap{max-width:520px;margin:0 auto}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  h1{font-size:18px;margin:4px 0 2px}
+  #darkBtn{border:2px solid var(--border);background:var(--card);color:var(--text);border-radius:20px;padding:6px 10px;font-weight:800;cursor:pointer;font-size:13px;white-space:nowrap}
+  p.sub{text-align:center;margin:0 0 8px;color:var(--muted);font-size:12px}
+  .tabs{display:flex;gap:6px;margin-bottom:8px}
+  .tabs button{flex:1;padding:10px;border:2px solid var(--border);border-radius:10px;background:var(--card);color:var(--text);font-weight:800;cursor:pointer;font-size:13px}
+  .tabs button.active{background:var(--border);color:#fff}
+  .box{border:2px solid var(--border);border-radius:12px;background:var(--card);padding:8px 10px;margin-bottom:8px}
+  .box label{font-size:11px;color:#888;font-weight:700;letter-spacing:.5px;display:flex;justify-content:space-between;align-items:center}
+  .box label button{border:0;background:#eef7ff;color:#0070b0;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:800;cursor:pointer}
+  html.dark .box label button{background:#223044;color:#5ec2ff}
+  .box textarea{width:100%;border:0;outline:0;resize:none;font-size:19px;line-height:1.45;min-height:52px;font-family:inherit;background:var(--input-bg);color:var(--text)}
+  #latInput{color:var(--lat)}
+  .tools{display:flex;gap:6px;margin:8px 0}
+  .tools button{flex:1;padding:9px;border:0;border-radius:9px;font-weight:700;cursor:pointer;font-size:13px;touch-action:manipulation}
+  .copy{background:#00a2e8;color:#fff}.clear{background:#ffe8e8;color:#b00}.paste{background:#e6ffe6;color:#0a6b0a}
+  html.dark .clear{background:#3a2222;color:#ff8a8a} html.dark .paste{background:#1e3a1e;color:#8aff8a}
+  .keyboard{background:var(--card);border:2px solid var(--border);border-radius:14px;padding:7px}
+  .row{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-bottom:4px}
+  .row.r5{grid-template-columns:repeat(5,1fr)}
+  .key{height:40px;border:1px solid var(--key-border);border-radius:7px;background:var(--key-bg);color:var(--text);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;padding:2px 1px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  .key:active,.key.pressed{background:#00a2e8;color:#fff;transform:scale(.96)}
+  .key b{font-size:16px;pointer-events:none}
+  .key span{font-size:7.5px;opacity:.65;margin-top:2px;pointer-events:none;white-space:nowrap;overflow:hidden;max-width:100%}
+  .key.special{border-color:#ffcccc;background:#fff2f2} html.dark .key.special{background:#3a2222}
+  .key.special b{color:#e00}
+  .key.wide{grid-column:span 2}
+  .key.space{grid-column:span 3}
+  .key.active{background:#111;color:#fff}
+  .key.active b{font-size:12px}
+  .key.ctrl b{font-size:12px}
+  .legend{display:flex;gap:10px;justify-content:center;margin-top:8px;font-size:11px;color:var(--muted)}
+  .rules{margin-top:10px;background:var(--card);border-radius:10px;padding:10px;font-size:13px;line-height:1.7}
+  .rules b{color:var(--lat)}
+  #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111;color:#fff;padding:9px 14px;border-radius:20px;font-size:13px;font-weight:700;display:none;z-index:99;white-space:nowrap}
+  html.dark #toast{background:#fff;color:#111}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <h1>Қазақ Транслит • Qazaq Translit</h1>
+    <button id="darkBtn" type="button">🌙 Dark</button>
+  </div>
+  <p class="sub">Tap a box to type / paste • Cyrillic ↔ Latin (Ñ) • İ = И, I = І</p>
+  <div class="tabs">
+    <button id="tabCyr" class="active">Кирилл • Cyrillic ⌨️</button>
+    <button id="tabLat">Latin • Латын ⌨️</button>
+  </div>
+  <div class="box">
+    <label>CYRILLIC / КИРИЛЛ <button id="pasteCyr" type="button">📋 Paste / Қою</button></label>
+    <textarea id="cyrInput" rows="2" placeholder="Paste or type Cyrillic here... Мысалы: Сәлем! Қалайсың?"></textarea>
+  </div>
+  <div class="box">
+    <label>LATIN / ЛАТЫН - Ñ нұсқасы <button id="pasteLat" type="button">📋 Paste / Қою</button></label>
+    <textarea id="latInput" rows="2" placeholder="Paste or type Latin here... Mysaly: Sälem! Qalaisyñ?"></textarea>
+  </div>
+  <div class="tools">
+    <button class="paste" id="pasteBtn">📋 Paste from clipboard</button>
+    <button class="copy" id="copyBtn">Copy Latin</button>
+    <button class="clear" id="clearBtn">Clear</button>
+  </div>
+  <div class="keyboard" id="kbd"></div>
+  <div class="legend"><span>● Black = normal</span><span style="color:#e00">● Red = Ä Ğ İ I Ñ Ö Ş Ū Ü</span></div>
+  <div class="rules">
+    <b>Your rules:</b> Ё → İo &nbsp; Ц → ts &nbsp; Ч → ch &nbsp; Щ → Ş (same as Ш) &nbsp; Ю → İu &nbsp; Я → İa &nbsp; Ъ Ь → ignored<br>
+    <b>Test paste:</b> Қалайсың → Qalaisyñ &nbsp; күн → kün &nbsp; Ирина → İrina &nbsp; Ілияс → Ilias
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+// ===== DARK MODE =====
+const darkBtn=document.getElementById('darkBtn');
+const toast=document.getElementById('toast');
+function showToast(msg){
+  toast.textContent=msg; toast.style.display='block';
+  clearTimeout(showToast._t); showToast._t=setTimeout(()=>toast.style.display='none',1800);
+}
+function applyDark(on){
+  document.documentElement.classList.toggle('dark', on);
+  darkBtn.textContent = on ? '☀️ Light' : '🌙 Dark';
+  try{ localStorage.setItem('translit-dark', on?'1':'0'); }catch(e){}
+}
+// Load saved, else follow phone setting
+let saved=null; try{ saved=localStorage.getItem('translit-dark'); }catch(e){}
+if(saved!==null) applyDark(saved==='1');
+else applyDark(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+darkBtn.addEventListener('click', ()=> applyDark(!document.documentElement.classList.contains('dark')));
+
+// ===== TRANSLATOR =====
+const CYR_TO_LAT = {
+ 'А':'A','а':'a','Ә':'Ä','ә':'ä','Б':'B','б':'b','В':'V','в':'v',
+ 'Г':'G','г':'g','Ғ':'Ğ','ғ':'ğ','Д':'D','д':'d','Е':'E','е':'e',
+ 'Ё':'İo','ё':'io','Ж':'J','ж':'j','З':'Z','з':'z',
+ 'И':'İ','и':'i','Й':'İ','й':'i',
+ 'К':'K','к':'k','Қ':'Q','қ':'q','Л':'L','л':'l','М':'M','м':'m',
+ 'Н':'N','н':'n','Ң':'Ñ','ң':'ñ','О':'O','о':'o','Ө':'Ö','ө':'ö',
+ 'П':'P','п':'p','Р':'R','р':'r','С':'S','с':'s','Т':'T','т':'t',
+ 'У':'U','у':'u','Ұ':'Ū','ұ':'ū','Ү':'Ü','ү':'ü','Ф':'F','ф':'f',
+ 'Х':'H','х':'h','Һ':'H','һ':'h','Ц':'Ts','ц':'ts','Ч':'Ch','ч':'ch',
+ 'Ш':'Ş','ш':'ş','Щ':'Ş','щ':'ş','Ъ':'','ъ':'','Ь':'','ь':'',
+ 'Ы':'Y','ы':'y','І':'I','і':'ı','Э':'E','э':'e','Ю':'İu','ю':'iu','Я':'İa','я':'ia',
+};
+const LAT_TOKENS = {
+ 'İo':'Ё','io':'ё','İu':'Ю','iu':'ю','İa':'Я','ia':'я','Ch':'Ч','ch':'ч','Ts':'Ц','ts':'ц',
+ 'A':'А','a':'а','Ä':'Ә','ä':'ә','B':'Б','b':'б','V':'В','v':'в','G':'Г','g':'г','Ğ':'Ғ','ğ':'ғ','D':'Д','d':'д','E':'Е','e':'е',
+ 'J':'Ж','j':'ж','Z':'З','z':'з','K':'К','k':'к','Q':'Қ','q':'қ','L':'Л','l':'л','M':'М','m':'м','N':'Н','n':'н','Ñ':'Ң','ñ':'ң',
+ 'O':'О','o':'о','Ö':'Ө','ö':'ө','P':'П','p':'п','R':'Р','r':'р','S':'С','s':'с','T':'Т','t':'т','U':'У','u':'у','Ū':'Ұ','ū':'ұ',
+ 'Ü':'Ү','ü':'ү','F':'Ф','f':'ф','H':'Х','h':'х','Ş':'Ш','ş':'ш','Y':'Ы','y':'ы','I':'І','ı':'і','C':'С','c':'с','X':'Х','x':'х','W':'У','w':'у',
+};
+const VOWELS_LAT = new Set('AÄEOOÖUŪÜYIıaäeooöuūüyıı'.split(''));
+function cyr_to_lat(s){ return [...s].map(ch => CYR_TO_LAT[ch] ?? ch).join(''); }
+function lat_to_cyr(s){
+  const arr=[...s]; let out=[];
+  for(let i=0;i<arr.length;i++){
+    const two=arr[i]+(arr[i+1]||'');
+    if(LAT_TOKENS[two]){ out.push(LAT_TOKENS[two]); i++; continue; }
+    const ch=arr[i];
+    if(ch==='İ'||ch==='i'){
+      const prev=arr[i-1]||'';
+      if(VOWELS_LAT.has(prev)) out.push(ch==='İ'?'Й':'й');
+      else out.push(ch==='İ'?'И':'и');
+      continue;
+    }
+    out.push(LAT_TOKENS[ch] ?? ch);
+  }
+  return out.join('');
+}
+
+let mode='cyr', shift=false, caps=false;
+const cyrInput=document.getElementById('cyrInput');
+const latInput=document.getElementById('latInput');
+const kbd=document.getElementById('kbd');
+let updating=false;
+function syncFromCyr(){ if(updating) return; updating=true; latInput.value = cyr_to_lat(cyrInput.value); updating=false; }
+function syncFromLat(){ if(updating) return; updating=true; cyrInput.value = lat_to_cyr(latInput.value); updating=false; }
+cyrInput.addEventListener('input', syncFromCyr);
+latInput.addEventListener('input', syncFromLat);
+cyrInput.addEventListener('paste', ()=> setTimeout(syncFromCyr, 0));
+latInput.addEventListener('paste', ()=> setTimeout(syncFromLat, 0));
+cyrInput.addEventListener('focus', ()=>{ mode='cyr'; render(); });
+latInput.addEventListener('focus', ()=>{ mode='lat'; render(); });
+
+// ===== FIXED COPY / PASTE - use real click, not pointerdown =====
+async function copyText(){
+  const text = latInput.value;
+  if(!text){ showToast('Latin box is empty'); return; }
+  // 1) Modern API - must be called from a real click
+  try{
+    await navigator.clipboard.writeText(text);
+    showToast('✅ Copied Latin!');
+    return;
+  }catch(e){}
+  // 2) Fallback for WhatsApp / old browsers - select + execCommand
+  try{
+    latInput.focus(); latInput.select();
+    const ok = document.execCommand('copy');
+    if(ok){ showToast('✅ Copied Latin!'); return; }
+  }catch(e){}
+  // 3) Last fallback - temp textarea
+  try{
+    const ta=document.createElement('textarea');
+    ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    showToast('✅ Copied Latin!');
+  }catch(e){
+    showToast('❌ Could not copy - select text manually');
+  }
+}
+async function pasteTo(target){
+  try{
+    const txt = await navigator.clipboard.readText();
+    if(!txt){ showToast('Clipboard is empty'); return; }
+    target.focus();
+    target.value = txt;
+    target.dispatchEvent(new Event('input', {bubbles:true}));
+    showToast('✅ Pasted!');
+  }catch(e){
+    target.focus();
+    showToast('Long-press in box → Paste');
+  }
+}
+
+function insertChar(ch){
+  const target = mode==='cyr' ? cyrInput : latInput;
+  const start = target.selectionStart ?? target.value.length;
+  const end = target.selectionEnd ?? target.value.length;
+  target.value = target.value.slice(0,start) + ch + target.value.slice(end);
+  target.selectionStart = target.selectionEnd = start + ch.length;
+  target.focus();
+  if(mode==='cyr') syncFromCyr(); else syncFromLat();
+  if(shift) shift=false; render();
+}
+function backspace(){
+  const target = mode==='cyr' ? cyrInput : latInput;
+  const start = target.selectionStart ?? target.value.length;
+  const end = target.selectionEnd ?? target.value.length;
+  if(start!==end){ target.value = target.value.slice(0,start)+target.value.slice(end); target.selectionStart=target.selectionEnd=start; }
+  else if(start>0){ target.value = target.value.slice(0,start-1)+target.value.slice(start); target.selectionStart=target.selectionEnd=start-1; }
+  target.focus();
+  if(mode==='cyr') syncFromCyr(); else syncFromLat();
+}
+function clearText(){ cyrInput.value=""; latInput.value=""; cyrInput.focus(); showToast('Cleared'); }
+
+const LAT_LETTERS=[
+  {lat:'A',low:'a',sound:'[a]'},{lat:'Ä',low:'ä',sound:'[ə]',s:1},
+  {lat:'B',low:'b',sound:'[б]'},{lat:'D',low:'d',sound:'[д]'},
+  {lat:'E',low:'e',sound:'[e]'},{lat:'F',low:'f',sound:'[ф]'},
+  {lat:'G',low:'g',sound:'[г]'},{lat:'Ğ',low:'ğ',sound:'[ғ]',s:1},
+  {lat:'H',low:'h',sound:'[x],[h]'},{lat:'İ',low:'i',sound:'[и],[й]',s:1},
+  {lat:'I',low:'ı',sound:'[i]',s:1},{lat:'J',low:'j',sound:'[ж]'},
+  {lat:'K',low:'k',sound:'[к]'},{lat:'L',low:'l',sound:'[л]'},
+  {lat:'M',low:'m',sound:'[м]'},{lat:'N',low:'n',sound:'[н]'},
+  {lat:'Ñ',low:'ñ',sound:'[ң]',s:1},{lat:'O',low:'o',sound:'[o]'},
+  {lat:'Ö',low:'ö',sound:'[ө]',s:1},{lat:'P',low:'p',sound:'[п]'},
+  {lat:'Q',low:'q',sound:'[қ]'},{lat:'R',low:'r',sound:'[р]'},
+  {lat:'S',low:'s',sound:'[с]'},{lat:'Ş',low:'ş',sound:'[ш]',s:1},
+  {lat:'T',low:'t',sound:'[т]'},{lat:'U',low:'u',sound:'[у]'},
+  {lat:'Ū',low:'ū',sound:'[ұ]',s:1},{lat:'Ü',low:'ü',sound:'[ү]',s:1},
+  {lat:'V',low:'v',sound:'[в]'},{lat:'Y',low:'y',sound:'[ы]'},
+  {lat:'Z',low:'z',sound:'[з]'},
+];
+const CYR_LETTERS=[
+  {up:'А',low:'а'},{up:'Ә',low:'ә',s:1},{up:'Б',low:'б'},{up:'В',low:'в'},
+  {up:'Г',low:'г'},{up:'Ғ',low:'ғ',s:1},{up:'Д',low:'д'},{up:'Е',low:'е'},
+  {up:'Ё',low:'ё'},{up:'Ж',low:'ж'},{up:'З',low:'з'},{up:'И',low:'и'},
+  {up:'Й',low:'й'},{up:'К',low:'к'},{up:'Қ',low:'қ'},{up:'Л',low:'л'},
+  {up:'М',low:'м'},{up:'Н',low:'н'},{up:'Ң',low:'ң',s:1},{up:'О',low:'о'},
+  {up:'Ө',low:'ө',s:1},{up:'П',low:'п'},{up:'Р',low:'р'},{up:'С',low:'с'},
+  {up:'Т',low:'т'},{up:'У',low:'у'},{up:'Ұ',low:'ұ',s:1},{up:'Ү',low:'ү',s:1},
+  {up:'Ф',low:'ф'},{up:'Х',low:'х'},{up:'Һ',low:'һ'},{up:'Ц',low:'ц'},
+  {up:'Ч',low:'ч'},{up:'Ш',low:'ш'},{up:'Щ',low:'щ'},{up:'Ъ',low:'ъ'},
+  {up:'Ы',low:'ы'},{up:'І',low:'і',s:1},{up:'Ь',low:'ь'},{up:'Э',low:'э'},
+  {up:'Ю',low:'ю'},{up:'Я',low:'я'},
+];
+function bindPress(btn, fn){
+  btn.addEventListener('pointerdown', e=>{ e.preventDefault(); btn.classList.add('pressed'); fn(); setTimeout(()=>btn.classList.remove('pressed'),120); });
+  btn.addEventListener('click', e=>e.preventDefault());
+}
+function makeKey(label, sub, fn, cls=""){
+  const b=document.createElement('button'); b.className='key '+cls; b.type='button';
+  b.innerHTML=`<b>${label}</b>${sub?`<span>${sub}</span>`:''}`; bindPress(b, fn); return b;
+}
+function render(){
+  kbd.innerHTML='';
+  const letters = mode==='cyr' ? CYR_LETTERS : LAT_LETTERS;
+  for(let i=0;i<letters.length;i+=8){
+    const row=document.createElement('div'); row.className='row';
+    letters.slice(i,i+8).forEach(l=>{
+      const ch = mode==='cyr' ? ((shift||caps)?l.up:l.low) : ((shift||caps)?l.lat:l.low);
+      const sub = mode==='lat' ? l.sound : (CYR_TO_LAT[l.low]||'— ignored');
+      row.appendChild(makeKey(ch, sub, ()=>insertChar(ch), l.s?'special':''));
+    });
+    kbd.appendChild(row);
+  }
+  const r4=document.createElement('div'); r4.className='row';
+  const sh=makeKey('⇧ SHIFT','upper',()=>{shift=!shift;render();},'wide ctrl'); if(shift) sh.classList.add('active');
+  const cp=makeKey('CAPS','lock',()=>{caps=!caps;render();},'wide ctrl'); if(caps) cp.classList.add('active');
+  const sp=makeKey('SPACE','бос орын',()=>insertChar(' '),'space ctrl');
+  const bk=makeKey('⌫','өшіру',backspace,'wide ctrl');
+  r4.append(sh,cp,sp,bk); kbd.appendChild(r4);
+  const r5=document.createElement('div'); r5.className='row r5';
+  if(mode==='lat'){ ['C','X','W'].forEach(up=>{ const low=up.toLowerCase(); const ch=(shift||caps)?up:low; r5.appendChild(makeKey(ch,'шетелдік',()=>insertChar(ch))); }); }
+  else { ['.',',','?'].forEach(ch=>r5.appendChild(makeKey(ch,ch,()=>insertChar(ch)))); }
+  r5.appendChild(makeKey('.','.',()=>insertChar('.')));
+  r5.appendChild(makeKey(',',' ,',()=>insertChar(',')));
+  kbd.appendChild(r5);
+  document.getElementById('tabCyr').classList.toggle('active', mode==='cyr');
+  document.getElementById('tabLat').classList.toggle('active', mode==='lat');
+}
+// Keyboard keys use bindPress (pointerdown is fine there)
+// BUT Copy/Paste/Clear/Tabs use plain click - that's the fix
+document.getElementById('tabCyr').addEventListener('click', ()=>{mode='cyr'; cyrInput.focus(); render();});
+document.getElementById('tabLat').addEventListener('click', ()=>{mode='lat'; latInput.focus(); render();});
+document.getElementById('copyBtn').addEventListener('click', copyText);
+document.getElementById('clearBtn').addEventListener('click', clearText);
+document.getElementById('pasteBtn').addEventListener('click', ()=> pasteTo(mode==='cyr' ? cyrInput : latInput));
+document.getElementById('pasteCyr').addEventListener('click', ()=> pasteTo(cyrInput));
+document.getElementById('pasteLat').addEventListener('click', ()=> pasteTo(latInput));
+cyrInput.value="Сәлем! Қалайсың? Мен Қарағандыда тұрамын.";
+syncFromCyr(); render();
+</script>
+</body>
+</html>
