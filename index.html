@@ -106,8 +106,14 @@
   </div>
   <div class="tools">
     <button class="ts-toggle" id="tsToggle" type="button">
-      <span class="ts-left"><span class="ts-icon">🔤</span> Ц әрпі: Ts ↔ S</span>
+      <span class="ts-left"><span class="ts-icon">🔤</span> Ц әрпі: Ts ↔ S ↔ C</span>
       <span class="ts-pill" id="tsPill">Ts</span>
+    </button>
+  </div>
+  <div class="tools">
+    <button class="ts-toggle" id="chToggle" type="button">
+      <span class="ts-left"><span class="ts-icon">🔤</span> Ч әрпі: Ch ↔ Ş</span>
+      <span class="ts-pill" id="chPill">Ch</span>
     </button>
   </div>
   <div class="keyboard" id="kbd"></div>
@@ -130,15 +136,47 @@ let saved=null; try{ saved=localStorage.getItem('translit-dark'); }catch(e){}
 if(saved!==null) applyDark(saved==='1');
 else applyDark(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
 darkBtn.addEventListener('click', ()=> applyDark(!document.documentElement.classList.contains('dark')));
+
+// ===== Ц MODE: ts -> s -> c -> ts =====
 let tsMode = 'ts';
-try{ const s = localStorage.getItem('translit-ts'); if(s==='s'||s==='ts') tsMode=s; }catch(e){}
+try{ const s = localStorage.getItem('translit-ts'); if(s==='s'||s==='ts'||s==='c') tsMode=s; }catch(e){}
 const tsToggle = document.getElementById('tsToggle');
 const tsPill = document.getElementById('tsPill');
 function updateTsBtn(){
-  tsPill.textContent = tsMode==='ts' ? 'Ts' : 'S';
+  tsPill.textContent = tsMode==='ts' ? 'Ts' : tsMode==='s' ? 'S' : 'C';
   try{ localStorage.setItem('translit-ts', tsMode); }catch(e){}
 }
 updateTsBtn();
+function tsForCyr(ch, caps){
+  if(ch==='Ц'){
+    if(tsMode==='s') return 'S';
+    if(tsMode==='c') return 'C';
+    return caps ? 'TS' : 'Ts';
+  }
+  if(tsMode==='s') return 's';
+  if(tsMode==='c') return 'c';
+  return 'ts';
+}
+
+// ===== Ч MODE: ch -> ş -> ch =====
+let chMode = 'ch';
+try{ const s = localStorage.getItem('translit-ch'); if(s==='ch'||s==='ş') chMode=s; }catch(e){}
+const chToggle = document.getElementById('chToggle');
+const chPill = document.getElementById('chPill');
+function updateChBtn(){
+  chPill.textContent = chMode==='ş' ? 'Ş' : 'Ch';
+  try{ localStorage.setItem('translit-ch', chMode); }catch(e){}
+}
+updateChBtn();
+function chForCyr(ch, caps){
+  if(ch==='Ч'){
+    if(chMode==='ş') return 'Ş';
+    return caps ? 'CH' : 'Ch';
+  }
+  if(chMode==='ş') return 'ş';
+  return 'ch';
+}
+
 const CYR_TO_LAT = {
  'А':'A','а':'a','Ә':'Ä','ә':'ä','Б':'B','б':'b','В':'V','в':'v',
  'Г':'G','г':'g','Ғ':'Ğ','ғ':'ğ','Д':'D','д':'d','Е':'E','е':'e',
@@ -193,9 +231,10 @@ function cyr_to_lat(s){
     if(ch==='Ё') { out += caps ? 'İO' : 'İo'; continue; }
     if(ch==='Ю') { out += caps ? 'İU' : 'İu'; continue; }
     if(ch==='Я') { out += caps ? 'İA' : 'İa'; continue; }
-    if(ch==='Ч') { out += caps ? 'CH' : 'Ch'; continue; }
-    if(ch==='Ц'){ out += (tsMode==='s' ? 'S' : (caps ? 'TS' : 'Ts')); continue; }
-    if(ch==='ц'){ out += (tsMode==='s' ? 's' : 'ts'); continue; }
+    if(ch==='Ч'){ out += chForCyr('Ч', caps); continue; }
+    if(ch==='ч'){ out += chForCyr('ч', caps); continue; }
+    if(ch==='Ц'){ out += tsForCyr('Ц', caps); continue; }
+    if(ch==='ц'){ out += tsForCyr('ц', caps); continue; }
     out += CYR_TO_LAT[ch] ?? ch;
   }
   return out;
@@ -215,6 +254,13 @@ function lat_to_cyr(s){
         if(arr[i]==='o'){ out.push('ё'); continue; }
       }
     }
+    // In C mode, C/c = Ц/ц (not С/с)
+    if(tsMode==='c'){
+      if(arr[i]==='C'){ out.push('Ц'); continue; }
+      if(arr[i]==='c'){ out.push('ц'); continue; }
+    }
+    // FIX: Reverse ş is ALWAYS ш, even in Ş mode for Ч.
+    // Do NOT override Ş -> Ч here. Ch/ch still -> Ч.
     const two=arr[i]+(arr[i+1]||'');
     const isWholeTwoCharIA = (arr.length===2 && i===0 && (two==='İA'||two==='İU'||two==='İO'));
     if(!isWholeTwoCharIA && LAT_TOKENS[two]){ out.push(LAT_TOKENS[two]); i++; continue; }
@@ -379,7 +425,8 @@ function render(){
       let subTxt;
       if(mode==='lat') subTxt = l.sound;
       else {
-        if(l.low==='ц') subTxt = tsMode==='s'?'s':'ts';
+        if(l.low==='ц') subTxt = tsMode==='s'?'s':tsMode==='c'?'c':'ts';
+        else if(l.low==='ч') subTxt = chMode==='ş'?'ş':'ch';
         else if(l.low==='с') subTxt = 's';
         else subTxt = CYR_TO_LAT[l.low]||'— ignored';
       }
@@ -410,8 +457,14 @@ document.getElementById('pasteBtn').addEventListener('click', ()=> pasteTo(mode=
 document.getElementById('pasteCyr').addEventListener('click', ()=> pasteTo(cyrInput));
 document.getElementById('pasteLat').addEventListener('click', ()=> pasteTo(latInput));
 tsToggle.addEventListener('click', ()=>{
-  tsMode = tsMode==='ts' ? 's' : 'ts';
+  tsMode = tsMode==='ts' ? 's' : tsMode==='s' ? 'c' : 'ts';
   updateTsBtn();
+  if(cyrInput.value) syncFromCyr(); else if(latInput.value) syncFromLat();
+  render();
+});
+chToggle.addEventListener('click', ()=>{
+  chMode = chMode==='ch' ? 'ş' : 'ch';
+  updateChBtn();
   if(cyrInput.value) syncFromCyr(); else if(latInput.value) syncFromLat();
   render();
 });
