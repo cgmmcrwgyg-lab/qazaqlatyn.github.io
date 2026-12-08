@@ -19,7 +19,6 @@
   .topbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
   h1{font-size:18px;margin:4px 0 2px}
   #darkBtn{border:2px solid var(--border);background:var(--card);color:var(--text);border-radius:20px;padding:6px 10px;font-weight:800;cursor:pointer;font-size:13px;white-space:nowrap}
-  p.sub{text-align:center;margin:0 0 8px;color:var(--muted);font-size:12px}
   .tabs{display:flex;gap:6px;margin-bottom:8px}
   .tabs button{flex:1;padding:10px;border:2px solid var(--border);border-radius:10px;background:var(--card);color:var(--text);font-weight:800;cursor:pointer;font-size:13px}
   .tabs button.active{background:var(--border);color:#fff}
@@ -88,7 +87,6 @@
     <h1>Қазақ Транслит • Qazaq Translit</h1>
     <button id="darkBtn" type="button">🌙 Dark</button>
   </div>
-  <p class="sub">Tap a box to type / paste • Cyrillic ↔ Latin (Ñ) • İ = И, I = І</p>
   <div class="tabs">
     <button id="tabCyr" class="active">Кирилл • Cyrillic ⌨️</button>
     <button id="tabLat">Latin • Латын ⌨️</button>
@@ -98,7 +96,7 @@
     <textarea id="cyrInput" rows="2" placeholder="Paste or type Cyrillic here... Мысалы: Сәлем! Қалайсың?"></textarea>
   </div>
   <div class="box">
-    <label>LATIN / ЛАТЫН - Ñ нұсқасы <button id="pasteLat" type="button">📋 Paste / Қою</button></label>
+    <label>LATIN / ЛАТЫН <button id="pasteLat" type="button">📋 Paste / Қою</button></label>
     <textarea id="latInput" rows="2" placeholder="Paste or type Latin here... Mysaly: Sälem! Qalaisyñ?"></textarea>
   </div>
   <div class="tools">
@@ -236,27 +234,45 @@ const cyrInput=document.getElementById('cyrInput');
 const latInput=document.getElementById('latInput');
 const kbd=document.getElementById('kbd');
 let updating=false;
-function enablePhoneKeyboard(target){
-  target.removeAttribute('readonly');
-  target.setAttribute('inputmode','text');
+const cursorPos = { cyr: 0, lat: 0 };
+function saveCursor(target){
+  const key = target===cyrInput ? 'cyr' : 'lat';
+  const pos = target.selectionStart;
+  if(pos!==null && pos!==undefined) cursorPos[key] = pos;
 }
-function focusWithoutKeyboard(target){
-  target.setAttribute('readonly','');
-  target.setAttribute('inputmode','none');
-  try{ target.focus({preventScroll:true}); }catch(e){ target.focus(); }
+function getCursor(target){
+  const key = target===cyrInput ? 'cyr' : 'lat';
+  if(document.activeElement===target && target.selectionStart!==null) return target.selectionStart;
+  return cursorPos[key] ?? target.value.length;
 }
-[cyrInput, latInput].forEach(ta=>{
-  ta.addEventListener('pointerdown', ()=> enablePhoneKeyboard(ta));
-  ta.addEventListener('touchstart', ()=> enablePhoneKeyboard(ta), {passive:true});
-});
+function setCursor(target, pos){
+  const key = target===cyrInput ? 'cyr' : 'lat';
+  cursorPos[key] = pos;
+  if(document.activeElement===target){
+    try{ target.setSelectionRange(pos, pos); }catch(e){}
+  }
+}
+function ensureEditable(){
+  [cyrInput, latInput].forEach(ta=>{
+    ta.removeAttribute('readonly');
+    ta.setAttribute('inputmode','text');
+  });
+}
+ensureEditable();
 function syncFromCyr(){ if(updating) return; updating=true; latInput.value = cyr_to_lat(cyrInput.value); updating=false; }
 function syncFromLat(){ if(updating) return; updating=true; cyrInput.value = lat_to_cyr(latInput.value); updating=false; }
-cyrInput.addEventListener('input', syncFromCyr);
-latInput.addEventListener('input', syncFromLat);
-cyrInput.addEventListener('paste', ()=> setTimeout(syncFromCyr, 0));
-latInput.addEventListener('paste', ()=> setTimeout(syncFromLat, 0));
-cyrInput.addEventListener('focus', ()=>{ mode='cyr'; render(); });
-latInput.addEventListener('focus', ()=>{ mode='lat'; render(); });
+cyrInput.addEventListener('input', ()=>{ saveCursor(cyrInput); syncFromCyr(); });
+latInput.addEventListener('input', ()=>{ saveCursor(latInput); syncFromLat(); });
+cyrInput.addEventListener('paste', ()=> setTimeout(()=>{ saveCursor(cyrInput); syncFromCyr(); }, 0));
+latInput.addEventListener('paste', ()=> setTimeout(()=>{ saveCursor(latInput); syncFromLat(); }, 0));
+cyrInput.addEventListener('click', ()=>{ mode='cyr'; saveCursor(cyrInput); render(); });
+latInput.addEventListener('click', ()=>{ mode='lat'; saveCursor(latInput); render(); });
+cyrInput.addEventListener('keyup', ()=> saveCursor(cyrInput));
+latInput.addEventListener('keyup', ()=> saveCursor(latInput));
+cyrInput.addEventListener('focus', ()=>{ mode='cyr'; ensureEditable(); render(); });
+latInput.addEventListener('focus', ()=>{ mode='lat'; ensureEditable(); render(); });
+cyrInput.addEventListener('blur', ()=> saveCursor(cyrInput));
+latInput.addEventListener('blur', ()=> saveCursor(latInput));
 async function copyText(){
   const text = latInput.value;
   if(!text){ showToast('Latin box is empty'); return; }
@@ -266,7 +282,7 @@ async function copyText(){
     return;
   }catch(e){}
   try{
-    focusWithoutKeyboard(latInput); latInput.select();
+    latInput.focus(); latInput.select();
     const ok = document.execCommand('copy');
     if(ok){ showToast('✅ Copied Latin!'); return; }
   }catch(e){}
@@ -283,36 +299,37 @@ async function pasteTo(target){
   try{
     const txt = await navigator.clipboard.readText();
     if(!txt){ showToast('Clipboard is empty'); return; }
-    focusWithoutKeyboard(target);
-    target.value = txt;
+    const pos = getCursor(target);
+    target.value = target.value.slice(0,pos) + txt + target.value.slice(pos);
+    setCursor(target, pos + txt.length);
     target.dispatchEvent(new Event('input', {bubbles:true}));
     showToast('✅ Pasted!');
   }catch(e){
-    enablePhoneKeyboard(target);
+    ensureEditable();
     target.focus();
     showToast('Long-press in box → Paste');
   }
 }
 function insertChar(ch){
   const target = mode==='cyr' ? cyrInput : latInput;
-  focusWithoutKeyboard(target);
-  const start = target.selectionStart ?? target.value.length;
-  const end = target.selectionEnd ?? target.value.length;
-  target.value = target.value.slice(0,start) + ch + target.value.slice(end);
-  target.selectionStart = target.selectionEnd = start + ch.length;
+  const pos = getCursor(target);
+  const safePos = Math.max(0, Math.min(pos, target.value.length));
+  target.value = target.value.slice(0,safePos) + ch + target.value.slice(safePos);
+  setCursor(target, safePos + ch.length);
   if(mode==='cyr') syncFromCyr(); else syncFromLat();
   if(shift) shift=false; render();
 }
 function backspace(){
   const target = mode==='cyr' ? cyrInput : latInput;
-  focusWithoutKeyboard(target);
-  const start = target.selectionStart ?? target.value.length;
-  const end = target.selectionEnd ?? target.value.length;
-  if(start!==end){ target.value = target.value.slice(0,start)+target.value.slice(end); target.selectionStart=target.selectionEnd=start; }
-  else if(start>0){ target.value = target.value.slice(0,start-1)+target.value.slice(start); target.selectionStart=target.selectionEnd=start-1; }
+  const pos = getCursor(target);
+  const safePos = Math.max(0, Math.min(pos, target.value.length));
+  if(safePos>0){
+    target.value = target.value.slice(0,safePos-1) + target.value.slice(safePos);
+    setCursor(target, safePos-1);
+  }
   if(mode==='cyr') syncFromCyr(); else syncFromLat();
 }
-function clearText(){ cyrInput.value=""; latInput.value=""; focusWithoutKeyboard(cyrInput); showToast('Cleared'); }
+function clearText(){ cyrInput.value=""; latInput.value=""; cursorPos.cyr=0; cursorPos.lat=0; ensureEditable(); showToast('Cleared'); }
 const LAT_LETTERS=[
   {lat:'A',low:'a',sound:'[a]'},{lat:'Ä',low:'ä',sound:'[ə]',s:1},
   {lat:'B',low:'b',sound:'[б]'},{lat:'D',low:'d',sound:'[д]'},
@@ -385,8 +402,8 @@ function render(){
   document.getElementById('tabCyr').classList.toggle('active', mode==='cyr');
   document.getElementById('tabLat').classList.toggle('active', mode==='lat');
 }
-document.getElementById('tabCyr').addEventListener('click', ()=>{mode='cyr'; focusWithoutKeyboard(cyrInput); render();});
-document.getElementById('tabLat').addEventListener('click', ()=>{mode='lat'; focusWithoutKeyboard(latInput); render();});
+document.getElementById('tabCyr').addEventListener('click', ()=>{mode='cyr'; ensureEditable(); render();});
+document.getElementById('tabLat').addEventListener('click', ()=>{mode='lat'; ensureEditable(); render();});
 document.getElementById('copyBtn').addEventListener('click', copyText);
 document.getElementById('clearBtn').addEventListener('click', clearText);
 document.getElementById('pasteBtn').addEventListener('click', ()=> pasteTo(mode==='cyr' ? cyrInput : latInput));
@@ -399,6 +416,8 @@ tsToggle.addEventListener('click', ()=>{
   render();
 });
 cyrInput.value="Сәлем! Қалайсың? Мен Қарағандыда тұрамын.";
+cursorPos.cyr = cyrInput.value.length;
+cursorPos.lat = latInput.value.length;
 syncFromCyr(); render();
 </script>
 </body>
